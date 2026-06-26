@@ -1,0 +1,41 @@
+@model IReadOnlyCollection<APBD10.Models.UserNote>
+@using APBD10.ViewModels
+
+@{
+    ViewData["Title"] = "Dashboard";
+    var noteForm = ViewBag.NoteForm as CreateNoteViewModel ?? new CreateNoteViewModel();
+}
+
+<h1>Panel uzytkownika</h1>
+<p>To jest prywatny panel widoczny po zalogowaniu.</p>
+
+<h2>Dodaj prywatna notatke</h2>
+@await Html.PartialAsync("_CreateNoteForm", noteForm)
+
+<h2>Moje notatki</h2>
+
+@if (Model.Count == 0)
+{
+    <p>Nie masz jeszcze notatek.</p>
+}
+else
+{
+    <div class="row">
+        @foreach (var note in Model)
+        {
+            <article class="col-md-6 mb-3">
+                <div class="card">
+                    <div class="card-body">
+                        <h3 class="card-title h5">@note.Title</h3>
+                        <p class="card-text">@note.Content</p>
+                        <small class="text-muted">@note.CreatedAt.ToLocalTime()</small>
+                    </div>
+                </div>
+            </article>
+        }
+    </div>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
