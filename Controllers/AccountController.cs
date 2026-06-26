@@ -71,10 +71,27 @@ public sealed class AccountController(
         var email = NormalizeEmail(model.Email);
         var user = await dbContext.AppUsers.SingleOrDefaultAsync(item => item.Email == email);
 
-        if (user is null || !HasValidPassword(user, model.Password))
+        if (user is null)
         {
             ModelState.AddModelError(string.Empty, "Nieprawidlowy email lub haslo.");
             return View(model);
+        }
+
+        var passwordResult = passwordHasher.VerifyHashedPassword(
+            user,
+            user.PasswordHash,
+            model.Password);
+
+        if (passwordResult == PasswordVerificationResult.Failed)
+        {
+            ModelState.AddModelError(string.Empty, "Nieprawidlowy email lub haslo.");
+            return View(model);
+        }
+
+        if (passwordResult == PasswordVerificationResult.SuccessRehashNeeded)
+        {
+            user.PasswordHash = passwordHasher.HashPassword(user, model.Password);
+            await dbContext.SaveChangesAsync();
         }
 
         await HttpContext.SignInAsync(
@@ -97,14 +114,6 @@ public sealed class AccountController(
     [HttpGet]
     [AllowAnonymous]
     public IActionResult AccessDenied() => View();
-
-    private bool HasValidPassword(AppUser user, string password)
-    {
-        var result = passwordHasher.VerifyHashedPassword(user, user.PasswordHash, password);
-
-        return result == PasswordVerificationResult.Success
-            || result == PasswordVerificationResult.SuccessRehashNeeded;
-    }
 
     private static ClaimsPrincipal CreatePrincipal(AppUser user)
     {
